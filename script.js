@@ -7,21 +7,10 @@ function toast(msg,type='info',act){const t=document.createElement('div');t.clas
  if(act){const b=document.createElement('button');b.textContent=act[0];b.onclick=()=>{act[1]();t.remove()};t.append(b)}
  $('#toasts').append(t);setTimeout(()=>t.remove(),act?7000:3500)}
 function confetti(){for(let i=0;i<40;i++){const s=document.createElement('span');s.className='cf';s.textContent=['🎉','✨','🎊','⭐'][i%4];s.style.left=Math.random()*100+'vw';s.style.setProperty('--x',(Math.random()*200-100)+'px');s.style.animationDelay=Math.random()*.5+'s';document.body.append(s);setTimeout(()=>s.remove(),2800)}}
-const SB_URL='https://tsvzblwhagjufwrtzvdi.supabase.co',SB_KEY='sb_publishable_Zn1EgbGzj5FME8eQY35VVQ_Cbt29YBQ';
-async function sb(path,opt={}){const r=await fetch(SB_URL+'/rest/v1/'+path,{...opt,headers:{apikey:SB_KEY,'Content-Type':'application/json'}});const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw{m:(j&&(j.message||j.hint))||'Server error'};return j}
-const rpc=(n,a)=>sb('rpc/'+n,{method:'POST',body:JSON.stringify(a)});
-const row=r=>({id:r.id,title:r.title,desc:r.descr,type:r.type,size:r.size,link:r.link,icon:r.icon,tags:r.tags||[],date:r.date,downloads:r.downloads,addedBy:r.added_by,v:r.v,kind:r.kind});
-async function adminLogin(b){const t=await rpc('vault_login',{u:b.username,p:b.password});return{ok:true,admin:!!t,token:t}}
-async function api(act,b){
- try{
-  if(act=='version')return{version:+await rpc('vault_version',{})};
-  if(act=='list'){const[rows,v]=await Promise.all([sb('vault_items?deleted=eq.false&select=*&order=v.desc'),rpc('vault_version',{})]);const a=rows.map(row);return{version:+v,files:a.filter(i=>i.kind!='apps'),apps:a.filter(i=>i.kind=='apps'),scores:{}}}
-  if(act=='add'||act=='edit'){const i={...b};if(act=='add')delete i.id;if(typeof i.tags=='string')i.tags=i.tags.split(',').map(x=>x.trim()).filter(Boolean);const id=await rpc('vault_save',{t:tok,i});return{ok:true,item:{id},_s:200}}
-  if(act=='delete'){await rpc('vault_delete',{t:tok,i:b.id});return{ok:true,_s:200}}
-  if(act=='increment_download'){await rpc('vault_download',{i:b.id});return{ok:true}}
-  if(act=='submit_score'){await rpc('vault_score',{g:b.game,n:String(b.name||'Guest').slice(0,16),s:+b.score||0});return{ok:true}}
- }catch(e){if(e&&e.m){const f=/forbidden/i.test(e.m);return{error:f?'Admin only':e.m,_s:f?403:422}}return null}
- return null}
+async function api(act,body,qs='',retry=1){
+ try{const r=await fetch('api.php?action='+act+qs,{method:body?'POST':'GET',credentials:'include',headers:{'Content-Type':'application/json','X-Token':tok},body:body?JSON.stringify(body):undefined});
+  const t=await r.text();let j;try{j=JSON.parse(t)}catch(e){if(retry)return api(act,body,qs,0);toast('Server returned HTML. Open the site once in a normal browser tab and try again.','error');return null}
+  j._s=r.status;return j}catch(e){return null}}
 function dot(c){$('#sync').className='sd '+c;$('#pill').hidden=c!=='off'}
 async function sync(first){dot('sync');const v=await api('version');if(!v||v.version==null){dot('off');delay=Math.min(delay*2,60000);return}
  delay=document.hidden?30000:5000;
@@ -64,7 +53,7 @@ function logout(){tok='';user='';sessionStorage.removeItem('vt');localStorage.re
 $('#login').onclick=()=>{if(user)return logout();openM(`<h2>🔒 Login</h2><form id="lf"><label>Username</label><input name="username" required autocomplete="username"><label>Password</label><input name="password" type="password" required autocomplete="current-password">
  <div class="row"><button class="btn">Login</button><button class="btn" type="button" onclick="$('#m').close()">Cancel</button></div></form>`);
  $('#lf').onsubmit=async e=>{e.preventDefault();const b=Object.fromEntries(new FormData(e.target));
-  try{const r=await adminLogin(b);
+  try{const r=await(await fetch('admin.php',{method:'POST',credentials:'include',body:JSON.stringify(b)})).json();
    user=b.username;localStorage.vu=user;if(r.admin){tok=r.token;sessionStorage.vt=tok;toast('Welcome, admin 👑','success');confetti()}else{tok='';sessionStorage.removeItem('vt');toast('Welcome, '+user+' 👋','success')}
    $('#m').close();render()}catch(_){toast('Server returned HTML. Open the site once in a normal browser tab and try again.','error')}}};
 $('#q').oninput=e=>{q=e.target.value.trim();render()};
