@@ -60,3 +60,4 @@ body.low *,body.low *::before{animation-duration:0s!important}
 #gov canvas{width:auto;height:auto;max-width:100%;max-height:calc(100dvh - 110px);border-radius:20px;background:rgba(0,0,0,.35);touch-action:none}
 #gov .go{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);border-radius:inherit;animation:pop .5s var(--sp)}#gov .go[hidden]{display:none}
 canvas.shake{animation:shk .35s}
+[hidden]{display:none!important}
